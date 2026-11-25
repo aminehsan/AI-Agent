@@ -2,6 +2,8 @@ from sys import stdout
 
 from agents import ReasoningItem, RunResult, ToolCallItem
 
+from settings import settings
+
 
 def _configure_stdout() -> None:
     if hasattr(stdout, "reconfigure"):
@@ -10,12 +12,49 @@ def _configure_stdout() -> None:
 
 def _format_usage(run_result: RunResult) -> str:
     usage = run_result.context_wrapper.usage
+    input_tokens = usage.input_tokens
+    cache_read_tokens = usage.input_tokens_details.cached_tokens
+    cache_write_tokens = usage.input_tokens_details.cache_write_tokens
+    regular_input_tokens = input_tokens - cache_read_tokens - cache_write_tokens
+    output_tokens = usage.output_tokens
+    reasoning_tokens = usage.output_tokens_details.reasoning_tokens
+    regular_output_tokens = output_tokens - reasoning_tokens
     return (
         "Usage:\n"
-        f" requests={usage.requests}\n"
-        f" input_tokens={usage.input_tokens}\n"
-        f" output_tokens={usage.output_tokens}\n"
-        f" total_tokens={usage.total_tokens}"
+        f"  requests: {usage.requests:,}\n"
+        f"  total input tokens: {input_tokens:,}\n"
+        f"    regular tokens: {regular_input_tokens:,}\n"
+        f"    cache read tokens: {cache_read_tokens:,}\n"
+        f"    cache write tokens: {cache_write_tokens:,}\n"
+        f"  total output tokens: {output_tokens:,}\n"
+        f"    regular tokens: {regular_output_tokens:,}\n"
+        f"    reasoning tokens: {reasoning_tokens:,}\n"
+        f"  total tokens: {usage.total_tokens:,}"
+    )
+
+
+def _format_cost(run_result: RunResult) -> str:
+    usage = run_result.context_wrapper.usage
+    input_tokens = usage.input_tokens
+    cache_read_tokens = usage.input_tokens_details.cached_tokens
+    cache_write_tokens = usage.input_tokens_details.cache_write_tokens
+    regular_input_tokens = input_tokens - cache_read_tokens - cache_write_tokens
+    regular_input_cost = regular_input_tokens * settings.model_input_rate / settings.MODEL_RATE_UNIT
+    cache_read_cost = cache_read_tokens * settings.model_cache_read_rate / settings.MODEL_RATE_UNIT
+    cache_write_cost = (
+        cache_write_tokens * settings.model_cache_write_rate / settings.MODEL_RATE_UNIT
+    )
+    input_cost = regular_input_cost + cache_read_cost + cache_write_cost
+    output_cost = usage.output_tokens * settings.model_output_rate / settings.MODEL_RATE_UNIT
+    total_cost = input_cost + output_cost
+    return (
+        "Cost:\n"
+        f"  total input cost: {input_cost:.6f}\n"
+        f"    regular cost: {regular_input_cost:.6f}\n"
+        f"    cache read cost: {cache_read_cost:.6f}\n"
+        f"    cache write cost: {cache_write_cost:.6f}\n"
+        f"  total output cost: {output_cost:.6f}\n"
+        f"  total cost: {total_cost:.6f}"
     )
 
 
@@ -55,6 +94,8 @@ def _format_final_answer(run_result: RunResult) -> str:
 def show_run_result(run_result: RunResult) -> None:
     _configure_stdout()
     print(f"\n{_format_usage(run_result)}")
+    print(f"\n{_format_cost(run_result)}")
     print(f"\n{_format_tool_calls(run_result)}")
     print(f"\n{_format_reasoning_summaries(run_result)}")
     print(f"\n{_format_final_answer(run_result)}")
+    print()

@@ -1,6 +1,6 @@
 from agents import ModelSettings
 from openai.types import Reasoning
-from openai.types.responses.response_create_params import ContextManagement
+from openai.types.responses.response_create_params import ContextManagement, PromptCacheOptions
 
 from settings import settings
 
@@ -24,6 +24,8 @@ def create_model_settings() -> ModelSettings:
                 compact_threshold=settings.model_compaction_threshold,
             )
         ],
+        prompt_cache_options=PromptCacheOptions(mode="implicit", ttl="30m"),
+        preserve_raw_usage=True,
     )
 
 

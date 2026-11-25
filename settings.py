@@ -1,17 +1,21 @@
+from decimal import Decimal
 from functools import cached_property
 from os import name as os_name
 from pathlib import Path
-from typing import ClassVar, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import (
     AnyHttpUrl,
     DirectoryPath,
+    Field,
     PositiveInt,
     SecretStr,
     field_validator,
     validate_call,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+NonNegativeDecimal = Annotated[Decimal, Field(ge=0)]
 
 
 class Settings(BaseSettings):
@@ -23,10 +27,17 @@ class Settings(BaseSettings):
     )
 
     PROJECT_STATE_DIRECTORY_NAME: ClassVar[str] = ".agent"
+    MODEL_RATE_UNIT: ClassVar[Decimal] = Decimal(1_000_000)
 
     model_base_url: AnyHttpUrl | None
     model_api_key: SecretStr
     model_name: str
+
+    model_cache_write_rate: NonNegativeDecimal
+    model_input_rate: NonNegativeDecimal
+    model_cache_read_rate: NonNegativeDecimal
+    model_output_rate: NonNegativeDecimal
+
     model_max_output_tokens: PositiveInt | None
     model_reasoning_effort: Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
     model_verbosity: Literal["low", "medium", "high"]
