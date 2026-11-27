@@ -25,7 +25,7 @@ nab-markersets==0.0.31
 nab-project==0.0.31
 nab-provider==0.0.31
 nab-resolver==0.0.31
-openai==3.58.0
+openai==3.60.0
 openai-agents==0.26.0
 opentelemetry-api==1.45.2
 packaging==26.4
