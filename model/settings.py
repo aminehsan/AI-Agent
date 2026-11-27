@@ -41,4 +41,6 @@ def create_summarizer_model_settings() -> ModelSettings:
         verbosity="high",
         store=False,
         context_management=[ContextManagement(type="compaction")],
+        prompt_cache_options=PromptCacheOptions(mode="explicit"),
+        preserve_raw_usage=True,
     )
