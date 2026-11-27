@@ -42,16 +42,16 @@ def _format_cost(run_result: RunResult) -> str:
     total_output_tokens = usage.output_tokens
     reasoning_tokens = usage.output_tokens_details.reasoning_tokens
     regular_output_tokens = total_output_tokens - reasoning_tokens
-    regular_input_cost = regular_input_tokens * settings.model_input_rate / settings.MODEL_RATE_UNIT
-    cache_read_cost = cache_read_tokens * settings.model_cache_read_rate / settings.MODEL_RATE_UNIT
+    regular_input_cost = regular_input_tokens * settings.model_input_rate / settings.model_rate_unit
+    cache_read_cost = cache_read_tokens * settings.model_cache_read_rate / settings.model_rate_unit
     cache_write_cost = (
-        cache_write_tokens * settings.model_cache_write_rate / settings.MODEL_RATE_UNIT
+        cache_write_tokens * settings.model_cache_write_rate / settings.model_rate_unit
     )
     total_input_cost = regular_input_cost + cache_read_cost + cache_write_cost
     regular_output_cost = (
-        regular_output_tokens * settings.model_output_rate / settings.MODEL_RATE_UNIT
+        regular_output_tokens * settings.model_output_rate / settings.model_rate_unit
     )
-    reasoning_cost = reasoning_tokens * settings.model_output_rate / settings.MODEL_RATE_UNIT
+    reasoning_cost = reasoning_tokens * settings.model_output_rate / settings.model_rate_unit
     total_output_cost = regular_output_cost + reasoning_cost
     total_cost = total_input_cost + total_output_cost
     return (

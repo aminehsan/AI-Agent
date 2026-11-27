@@ -24,7 +24,9 @@ def create_model_settings() -> ModelSettings:
                 compact_threshold=settings.model_compaction_threshold,
             )
         ],
-        prompt_cache_options=PromptCacheOptions(mode="implicit", ttl="30m"),
+        prompt_cache_options=PromptCacheOptions(
+            mode=settings.model_cache_mode, ttl=settings.model_cache_ttl
+        ),
         preserve_raw_usage=True,
     )
 

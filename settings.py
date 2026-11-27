@@ -26,8 +26,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    PROJECT_STATE_DIRECTORY_NAME: ClassVar[str] = ".agent"
-    MODEL_RATE_UNIT: ClassVar[Decimal] = Decimal(1_000_000)
+    project_state_directory_name: ClassVar[str] = ".agent"
+    model_cache_mode: Literal["implicit", "explicit"] = "implicit"
+    model_cache_ttl: Literal["30m", "12h"] = "30m"
+    model_rate_unit: ClassVar[Decimal] = Decimal(1_000_000)
 
     model_base_url: AnyHttpUrl | None
     model_api_key: SecretStr
@@ -61,7 +63,7 @@ class Settings(BaseSettings):
 
     @validate_call(validate_return=True)
     def ensure_project_state_directory(self) -> DirectoryPath:
-        state_directory = self.project_root / self.PROJECT_STATE_DIRECTORY_NAME
+        state_directory = self.project_root / self.project_state_directory_name
         state_directory.mkdir(parents=True, exist_ok=True)
         if os_name == "nt":
             from stat import FILE_ATTRIBUTE_HIDDEN
@@ -81,7 +83,7 @@ class Settings(BaseSettings):
     @cached_property
     def excluded_project_directories(self) -> frozenset[Path]:
         directories = (
-            self.PROJECT_STATE_DIRECTORY_NAME,
+            self.project_state_directory_name,
             ".git",
             ".idea",
             ".vscode",
