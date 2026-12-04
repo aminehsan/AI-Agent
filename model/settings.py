@@ -4,7 +4,7 @@ from openai.types.responses.response_create_params import ContextManagement
 
 from settings import settings
 
-from .retry import retry_policy
+from .retry import decide_model_retry
 
 
 def create_model_settings() -> ModelSettings:
@@ -20,10 +20,10 @@ def create_model_settings() -> ModelSettings:
         model_settings.reasoning = Reasoning(
             effort=settings.model_reasoning_effort,
         )
-    if settings.settings.model_max_retries is not None:
+    if settings.model_max_retries is not None:
         model_settings.retry = ModelRetrySettings(
             max_retries=settings.model_max_retries,
-            policy=retry_policy,
+            policy=decide_model_retry,
         )
     if settings.model_compaction_threshold is not None:
         model_settings.context_management = [
