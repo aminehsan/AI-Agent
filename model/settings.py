@@ -1,34 +1,38 @@
-from agents import ModelSettings
+from agents import ModelRetrySettings, ModelSettings
 from openai.types import Reasoning
-from openai.types.responses.response_create_params import ContextManagement, PromptCacheOptions
+from openai.types.responses.response_create_params import ContextManagement
 
 from settings import settings
 
+from .retry import retry_policy
+
 
 def create_model_settings() -> ModelSettings:
-    return ModelSettings(
+    model_settings = ModelSettings(
         tool_choice="auto",
         parallel_tool_calls=False,
         truncation="auto",
-        max_tokens=settings.model_max_output_tokens,
-        reasoning=Reasoning(
-            effort=settings.model_reasoning_effort,
-            summary="concise",
-            context="current_turn",
-        ),
-        verbosity=settings.model_verbosity,
         store=False,
-        context_management=[
+        preserve_raw_usage=True,
+        timeout=settings.model_timeout,
+    )
+    if settings.model_reasoning_effort is not None:
+        model_settings.reasoning = Reasoning(
+            effort=settings.model_reasoning_effort,
+        )
+    if settings.settings.model_max_retries is not None:
+        model_settings.retry = ModelRetrySettings(
+            max_retries=settings.model_max_retries,
+            policy=retry_policy,
+        )
+    if settings.model_compaction_threshold is not None:
+        model_settings.context_management = [
             ContextManagement(
                 type="compaction",
                 compact_threshold=settings.model_compaction_threshold,
             )
-        ],
-        prompt_cache_options=PromptCacheOptions(
-            mode=settings.model_cache_mode, ttl=settings.model_cache_ttl
-        ),
-        preserve_raw_usage=True,
-    )
+        ]
+    return model_settings
 
 
 def create_summarizer_model_settings() -> ModelSettings:
@@ -36,11 +40,7 @@ def create_summarizer_model_settings() -> ModelSettings:
         tool_choice="none",
         parallel_tool_calls=False,
         truncation="auto",
-        max_tokens=None,
-        reasoning=Reasoning(effort="high", summary="concise", context="current_turn"),
-        verbosity="high",
+        reasoning=Reasoning(effort="high"),
         store=False,
-        context_management=[ContextManagement(type="compaction")],
-        prompt_cache_options=PromptCacheOptions(mode="explicit"),
         preserve_raw_usage=True,
     )
