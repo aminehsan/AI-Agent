@@ -7,6 +7,7 @@ from typing import Annotated, ClassVar
 from pydantic import (
     AnyHttpUrl,
     DirectoryPath,
+    NonNegativeFloat,
     PositiveFloat,
     PositiveInt,
     SecretStr,
@@ -15,7 +16,8 @@ from pydantic import (
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-NonNegativeDecimal = Annotated[Decimal, PositiveFloat]
+PositiveDecimal = Annotated[Decimal, PositiveInt]
+NonNegativeDecimal = Annotated[Decimal, NonNegativeFloat]
 
 
 class Settings(BaseSettings):
@@ -27,7 +29,9 @@ class Settings(BaseSettings):
     )
 
     project_state_directory_name: ClassVar[str] = ".agent"
-    model_rate_unit: ClassVar[Decimal] = Decimal(1_000_000)
+    run_max_turns: ClassVar[PositiveInt | None] = None
+    session_history_limit: ClassVar[PositiveInt | None] = None
+    model_rate_unit: ClassVar[PositiveDecimal] = Decimal(1_000_000)
 
     model_base_url: AnyHttpUrl
     model_api_key: SecretStr
@@ -47,8 +51,6 @@ class Settings(BaseSettings):
     agent_instructions: str
 
     session_id: str
-    session_history_limit: PositiveInt | None
-
     project_root: DirectoryPath
 
     @field_validator("project_root")
