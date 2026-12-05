@@ -5,8 +5,8 @@ from agent.session import create_session
 from cli.input import get_user_input
 from cli.output import show_run_result
 from config import create_run_config
-from hooks import Hooks
 from context import context
+from hooks import hooks
 from settings import settings
 
 
@@ -16,7 +16,7 @@ def run_agent() -> None:
         input=get_user_input(),
         context=context,
         max_turns=settings.run_max_turns,
-        hooks=Hooks(),
+        hooks=hooks,
         run_config=create_run_config(),
         session=create_session(),
     )

@@ -16,20 +16,25 @@ class _FileReadResult:
 class FileReader:
     @staticmethod
     def _read(path: Path, start_line: int, end_line: int | None, encoding: str) -> _FileReadResult:
-        validate_line_range(start_line, end_line)
+        validate_line_range(start_line=start_line, end_line=end_line)
 
         resolved_path, is_linked = resolve_linked_project_path(path, allow_external_link=True)
         validate_file_path(resolved_path)
 
-        with resolved_path.open("r", encoding=encoding, errors="strict", newline="") as file:
+        with resolved_path.open(mode="r", encoding=encoding, errors="strict", newline="") as file:
             lines = file.read().splitlines(keepends=True)
 
         selected_lines = lines[start_line - 1 : end_line]
-        return _FileReadResult(path, tuple(selected_lines), start_line, is_linked)
+        return _FileReadResult(
+            path=path,
+            content_lines=tuple(selected_lines),
+            first_line_number=start_line,
+            is_linked=is_linked,
+        )
 
     @staticmethod
     def _format_result(result: _FileReadResult) -> str:
-        header = format_path(result.path, result.is_linked)
+        header = format_path(result.path, is_linked=result.is_linked)
         if not result.content_lines:
             return f"{header}\nContent: No content found from line {result.first_line_number}"
 
@@ -48,7 +53,12 @@ class FileReader:
 
     @classmethod
     def read_file(
-        cls, path: str, start_line: int = 1, end_line: int | None = None, encoding: str = "utf-8"
+        cls,
+        *,
+        path: str,
+        start_line: int = 1,
+        end_line: int | None = None,
+        encoding: str = "utf-8",
     ) -> str:
         """
         Read text from an absolute file path.
@@ -61,4 +71,6 @@ class FileReader:
             The requested path, selected line range, and line-numbered text.
         """
 
-        return cls._format_result(cls._read(Path(path), start_line, end_line, encoding))
+        return cls._format_result(
+            cls._read(path=Path(path), start_line=start_line, end_line=end_line, encoding=encoding)
+        )

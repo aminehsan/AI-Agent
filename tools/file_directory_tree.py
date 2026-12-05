@@ -36,7 +36,9 @@ class FileDirectoryTree:
         try:
             for entry in directory.iterdir():
                 try:
-                    if should_skip_entry(entry, excluded_names, include_hidden):
+                    if should_skip_entry(
+                        entry, excluded_names=excluded_names, include_hidden=include_hidden
+                    ):
                         continue
                     is_link = entry.is_symlink() or entry.is_junction()
                     entries.append((entry, is_link, not is_link and entry.is_dir()))
@@ -73,13 +75,13 @@ class FileDirectoryTree:
             tree_lines.append(f"{prefix}{connector}{label}")
             if is_directory and (max_depth is None or depth < max_depth):
                 child_links, child_directories, child_files, child_skipped = cls._visit(
-                    entry,
-                    child_prefix,
-                    depth + 1,
-                    max_depth,
-                    include_hidden,
-                    excluded_names,
-                    tree_lines,
+                    directory=entry,
+                    prefix=child_prefix,
+                    depth=depth + 1,
+                    max_depth=max_depth,
+                    include_hidden=include_hidden,
+                    excluded_names=excluded_names,
+                    tree_lines=tree_lines,
                 )
                 link_count += child_links
                 directory_count += child_directories
@@ -103,26 +105,32 @@ class FileDirectoryTree:
         tree_lines = [f"{path.name}/" if path.name else str(path)]
         excluded_name_set = frozenset(excluded_names or ())
         link_count, directory_count, file_count, skipped_path_count = cls._visit(
-            resolved_path, "", 1, max_depth, include_hidden, excluded_name_set, tree_lines
+            directory=resolved_path,
+            prefix="",
+            depth=1,
+            max_depth=max_depth,
+            include_hidden=include_hidden,
+            excluded_names=excluded_name_set,
+            tree_lines=tree_lines,
         )
         if len(tree_lines) == 1:
             tree_lines.append("└── (no visible entries)")
 
         return _FileDirectoryTreeResult(
-            path,
-            is_linked,
-            tuple(tree_lines),
-            link_count,
-            directory_count,
-            file_count,
-            skipped_path_count,
+            path=path,
+            is_linked=is_linked,
+            tree_lines=tuple(tree_lines),
+            link_count=link_count,
+            directory_count=directory_count,
+            file_count=file_count,
+            skipped_path_count=skipped_path_count,
         )
 
     @staticmethod
     def _format_result(result: _FileDirectoryTreeResult) -> str:
         formatted_tree = "\n".join(result.tree_lines)
         return (
-            f"{format_path(result.path, result.is_linked)}\n"
+            f"{format_path(result.path, is_linked=result.is_linked)}\n"
             f"Links: {result.link_count}\n"
             f"Directories: {result.directory_count}\n"
             f"Files: {result.file_count}\n"
@@ -133,6 +141,7 @@ class FileDirectoryTree:
     @classmethod
     def list_file_directory(
         cls,
+        *,
         path: str,
         max_depth: int | None = None,
         include_hidden: bool = False,
@@ -153,9 +162,9 @@ class FileDirectoryTree:
 
         return cls._format_result(
             cls._build(
-                Path(path),
-                max_depth,
-                include_hidden,
-                excluded_names,
+                path=Path(path),
+                max_depth=max_depth,
+                include_hidden=include_hidden,
+                excluded_names=excluded_names,
             )
         )

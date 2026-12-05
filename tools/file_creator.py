@@ -18,7 +18,7 @@ class FileCreator:
 
         file_created = False
         try:
-            with resolved_path.open("x", encoding=encoding, newline="") as file:
+            with resolved_path.open(mode="x", encoding=encoding, newline="") as file:
                 file_created = True
                 character_count = file.write(content)
         except Exception:
@@ -26,17 +26,17 @@ class FileCreator:
                 resolved_path.unlink(missing_ok=True)
             raise
 
-        return _FileCreationResult(path, character_count, is_linked)
+        return _FileCreationResult(path=path, character_count=character_count, is_linked=is_linked)
 
     @staticmethod
     def _format_result(result: _FileCreationResult) -> str:
         return (
-            f"{format_path(result.path, result.is_linked)}\n"
+            f"{format_path(result.path, is_linked=result.is_linked)}\n"
             f"Status: created\nCharacters: {result.character_count}"
         )
 
     @classmethod
-    def create_file(cls, path: str, content: str, encoding: str = "utf-8") -> str:
+    def create_file(cls, *, path: str, content: str, encoding: str = "utf-8") -> str:
         """
         Create a new text file at an absolute path.
         Args:
@@ -47,4 +47,4 @@ class FileCreator:
             The requested path, creation status, and number of characters written.
         """
 
-        return cls._format_result(cls._create(Path(path), content, encoding))
+        return cls._format_result(cls._create(path=Path(path), content=content, encoding=encoding))

@@ -11,7 +11,7 @@ from agents import (
 )
 
 
-class Hooks(RunHooks):
+class _Hooks(RunHooks):
     async def on_llm_start(
         self,
         context: RunContextWrapper,
@@ -41,3 +41,6 @@ class Hooks(RunHooks):
         self, context: RunContextWrapper, agent: Agent, tool: Tool, result: object
     ) -> None:
         pass
+
+
+hooks = _Hooks()

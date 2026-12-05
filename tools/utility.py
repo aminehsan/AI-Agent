@@ -27,7 +27,7 @@ def is_hidden_path(path: Path) -> bool:
     return False
 
 
-def should_skip_entry(entry: Path, excluded_names: frozenset[str], include_hidden: bool) -> bool:
+def should_skip_entry(entry: Path, *, excluded_names: frozenset[str], include_hidden: bool) -> bool:
     return (
         entry in settings.excluded_project_directories
         or entry.name in excluded_names
@@ -35,7 +35,7 @@ def should_skip_entry(entry: Path, excluded_names: frozenset[str], include_hidde
     )
 
 
-def format_path(path: Path, is_linked: bool = False) -> str:
+def format_path(path: Path, *, is_linked: bool = False) -> str:
     return f"Path: {path}" + ("\nLink: yes" if is_linked else "")
 
 
@@ -78,7 +78,7 @@ def resolve_new_project_path(path: Path) -> tuple[Path, bool]:
     return resolved_path, is_linked
 
 
-def has_file_changed(path: Path, original_stat: stat_result) -> bool:
+def has_file_changed(path: Path, *, original_stat: stat_result) -> bool:
     current_stat = path.lstat()
     return (
         not samestat(original_stat, current_stat)

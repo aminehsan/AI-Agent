@@ -53,7 +53,11 @@ class PathFinder:
                 break
 
             try:
-                if should_skip_entry(entry, options.excluded_names, options.include_hidden):
+                if should_skip_entry(
+                    entry,
+                    excluded_names=options.excluded_names,
+                    include_hidden=options.include_hidden,
+                ):
                     continue
 
                 is_link = entry.is_symlink() or entry.is_junction()
@@ -79,12 +83,14 @@ class PathFinder:
                     else:
                         continue
 
-                    matches.append(_PathMatch(relative_path, kind))
+                    matches.append(_PathMatch(relative_path=relative_path, kind=kind))
                     if options.max_results is not None and len(matches) >= options.max_results:
                         break
 
                 if is_directory:
-                    skipped_path_count += cls._visit(entry, options, matches)
+                    skipped_path_count += cls._visit(
+                        directory=entry, options=options, matches=matches
+                    )
 
             except OSError:
                 skipped_path_count += 1
@@ -102,7 +108,7 @@ class PathFinder:
         excluded_names: list[str] | None,
         max_results: int | None,
     ) -> _PathFindResult:
-        validate_search_options(query, max_results)
+        validate_search_options(query, max_results=max_results)
 
         resolved_path, is_linked = resolve_linked_project_path(path)
         validate_directory_path(resolved_path)
@@ -121,22 +127,22 @@ class PathFinder:
         )
 
         matches: list[_PathMatch] = []
-        skipped_path_count = cls._visit(resolved_path, options, matches)
+        skipped_path_count = cls._visit(directory=resolved_path, options=options, matches=matches)
 
         return _PathFindResult(
-            path,
-            is_linked,
-            query,
-            tuple(matches),
-            skipped_path_count,
-            max_results is not None and len(matches) >= max_results,
+            path=path,
+            is_linked=is_linked,
+            query=query,
+            matches=tuple(matches),
+            skipped_path_count=skipped_path_count,
+            limit_reached=max_results is not None and len(matches) >= max_results,
         )
 
     @staticmethod
     def _format_result(result: _PathFindResult) -> str:
         displayed_query = result.query.replace("\r", "\\r").replace("\n", "\\n")
         header = (
-            f"{format_path(result.path, result.is_linked)}\n"
+            f"{format_path(result.path, is_linked=result.is_linked)}\n"
             f"Query: {displayed_query}\n"
             f"Matches: {len(result.matches)}\n"
             f"Skipped paths: {result.skipped_path_count}\n"
@@ -153,6 +159,7 @@ class PathFinder:
     @classmethod
     def find_paths(
         cls,
+        *,
         path: str,
         query: str,
         use_glob: bool = False,
@@ -181,12 +188,12 @@ class PathFinder:
 
         return cls._format_result(
             cls._find(
-                Path(path),
-                query,
-                use_glob,
-                case_sensitive,
-                include_hidden,
-                excluded_names,
-                max_results,
+                path=Path(path),
+                query=query,
+                use_glob=use_glob,
+                case_sensitive=case_sensitive,
+                include_hidden=include_hidden,
+                excluded_names=excluded_names,
+                max_results=max_results,
             )
         )

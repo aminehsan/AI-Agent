@@ -24,20 +24,20 @@ class FileDeleter:
 
         if path.is_symlink() and not path.is_dir():
             path.unlink()
-            return _FileDeletionResult(path, True, True)
+            return _FileDeletionResult(path=path, is_link=True, is_linked=True)
 
         resolved_path = resolve_project_path(path)
         validate_file_path(resolved_path)
         resolved_path.unlink()
-        return _FileDeletionResult(path, False, is_linked)
+        return _FileDeletionResult(path=path, is_link=False, is_linked=is_linked)
 
     @staticmethod
     def _format_result(result: _FileDeletionResult) -> str:
         status = "link deleted" if result.is_link else "deleted"
-        return f"{format_path(result.path, result.is_linked)}\nStatus: {status}"
+        return f"{format_path(result.path, is_linked=result.is_linked)}\nStatus: {status}"
 
     @classmethod
-    def delete_file(cls, path: str) -> str:
+    def delete_file(cls, *, path: str) -> str:
         """
         Permanently delete a file or its symbolic link at an absolute path.
         Args:

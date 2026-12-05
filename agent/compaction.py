@@ -9,7 +9,7 @@ from .session import create_session
 
 
 @dataclass(frozen=True, slots=True)
-class SessionCompactionResult:
+class _SessionCompactionResult:
     original_item_count: int
     replacement_item_count: int
     summary_character_count: int
@@ -115,7 +115,7 @@ def _create_summary_history(summary: str) -> list[TResponseInputItem]:
     return [summary_request, summary_response]
 
 
-async def _compact_stored_session(session: SQLiteSession) -> SessionCompactionResult:
+async def _compact_stored_session(session: SQLiteSession) -> _SessionCompactionResult:
     snapshot = await session._get_compaction_snapshot(limit=2_147_483_647)
     if snapshot is None or not snapshot.complete:
         raise RuntimeError("Could not capture the complete session history safely.")
@@ -128,7 +128,7 @@ async def _compact_stored_session(session: SQLiteSession) -> SessionCompactionRe
         raise RuntimeError(
             "The session changed while it was being summarized; no data was replaced."
         )
-    return SessionCompactionResult(
+    return _SessionCompactionResult(
         original_item_count=len(snapshot.items),
         replacement_item_count=len(replacement_items),
         summary_character_count=len(summary),

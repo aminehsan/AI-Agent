@@ -31,22 +31,29 @@ class DirectoryMover:
 
         resolved_destination, destination_is_linked = resolve_new_project_path(destination_path)
         validate_unused_destination_path(resolved_destination)
-        validate_destination_outside_source_directory(resolved_source, destination_path)
+        validate_destination_outside_source_directory(
+            resolved_source, destination_path=destination_path
+        )
 
         resolved_source.rename(resolved_destination)
 
-        return _DirectoryMoveResult(path, destination_path, source_is_linked, destination_is_linked)
+        return _DirectoryMoveResult(
+            path=path,
+            destination_path=destination_path,
+            source_is_linked=source_is_linked,
+            destination_is_linked=destination_is_linked,
+        )
 
     @staticmethod
     def _format_result(result: _DirectoryMoveResult) -> str:
         return (
-            f"Source {format_path(result.path, result.source_is_linked)}\n"
-            f"Destination {format_path(result.destination_path, result.destination_is_linked)}\n"
+            f"Source {format_path(result.path, is_linked=result.source_is_linked)}\n"
+            f"Destination {format_path(result.destination_path, is_linked=result.destination_is_linked)}\n"
             "Status: moved"
         )
 
     @classmethod
-    def move_directory(cls, path: str, destination_path: str) -> str:
+    def move_directory(cls, *, path: str, destination_path: str) -> str:
         """
         Move or rename an existing directory and all its contents to an unused path on the same filesystem.
         To rename it, provide the full destination path with the new directory name, either under the same parent directory or under a different one.
@@ -59,4 +66,6 @@ class DirectoryMover:
             The requested source and destination paths and move status.
         """
 
-        return cls._format_result(cls._move(Path(path), Path(destination_path)))
+        return cls._format_result(
+            cls._move(path=Path(path), destination_path=Path(destination_path))
+        )

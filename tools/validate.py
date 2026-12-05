@@ -44,7 +44,7 @@ def validate_unused_destination_path(path: Path) -> None:
         raise FileExistsError(f"Destination path already exists: {path}")
 
 
-def validate_destination_outside_source_directory(path: Path, destination_path: Path) -> None:
+def validate_destination_outside_source_directory(path: Path, *, destination_path: Path) -> None:
     if any(parent.resolve().is_relative_to(path) for parent in destination_path.parents):
         raise ValueError(
             f"Destination path must not be inside the source directory: {destination_path}"
@@ -81,14 +81,14 @@ def validate_max_depth(max_depth: int | None) -> None:
         raise ValueError("max_depth must be greater than or equal to 1.")
 
 
-def validate_line_range(start_line: int, end_line: int | None) -> None:
+def validate_line_range(*, start_line: int, end_line: int | None) -> None:
     if start_line < 1:
         raise ValueError("start_line must be greater than or equal to 1.")
     if end_line is not None and end_line < start_line:
         raise ValueError("end_line must be greater than or equal to start_line.")
 
 
-def validate_search_options(query: str, max_results: int | None) -> None:
+def validate_search_options(query: str, *, max_results: int | None) -> None:
     if not query:
         raise ValueError("query must not be empty.")
     if max_results is not None and max_results < 1:
@@ -100,14 +100,14 @@ def validate_max_line_length(max_line_length: int | None) -> None:
         raise ValueError("max_line_length must be positive.")
 
 
-def validate_edit_text(old_text: str, new_text: str) -> None:
+def validate_edit_text(*, old_text: str, new_text: str) -> None:
     if not old_text:
         raise ValueError("old_text must not be empty.")
     if old_text == new_text:
         raise ValueError("new_text must differ from old_text.")
 
 
-def validate_single_occurrence(content: str, old_text: str) -> None:
+def validate_single_occurrence(content: str, *, old_text: str) -> None:
     match_count = 0
     match_index = content.find(old_text)
     while match_index != -1:

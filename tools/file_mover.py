@@ -29,18 +29,23 @@ class FileMover:
 
         resolved_source.rename(resolved_destination)
 
-        return _FileMoveResult(path, destination_path, source_is_linked, destination_is_linked)
+        return _FileMoveResult(
+            path=path,
+            destination_path=destination_path,
+            source_is_linked=source_is_linked,
+            destination_is_linked=destination_is_linked,
+        )
 
     @staticmethod
     def _format_result(result: _FileMoveResult) -> str:
         return (
-            f"Source {format_path(result.path, result.source_is_linked)}\n"
-            f"Destination {format_path(result.destination_path, result.destination_is_linked)}\n"
+            f"Source {format_path(result.path, is_linked=result.source_is_linked)}\n"
+            f"Destination {format_path(result.destination_path, is_linked=result.destination_is_linked)}\n"
             "Status: moved"
         )
 
     @classmethod
-    def move_file(cls, path: str, destination_path: str) -> str:
+    def move_file(cls, *, path: str, destination_path: str) -> str:
         """
         Move or rename an existing regular file to an unused path on the same filesystem. To rename it, provide the full destination path with the new filename, either in the same directory or in a different directory.
         Both supplied paths and their resolved paths must be inside the project and outside excluded directories.
@@ -51,4 +56,6 @@ class FileMover:
             The requested source and destination paths and move status.
         """
 
-        return cls._format_result(cls._move(Path(path), Path(destination_path)))
+        return cls._format_result(
+            cls._move(path=Path(path), destination_path=Path(destination_path))
+        )

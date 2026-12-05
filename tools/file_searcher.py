@@ -92,7 +92,7 @@ class FileSearcher:
         found: list[_FileSearchMatch] = []
         display_path = options.path / file_path.relative_to(options.root)
         try:
-            with file_path.open("r", encoding=options.encoding, newline="") as file:
+            with file_path.open(mode="r", encoding=options.encoding, newline="") as file:
                 content = file.read()
 
             lines = content.splitlines(keepends=True)
@@ -118,18 +118,23 @@ class FileSearcher:
                     if start_line_number <= line_number <= end_line_number:
                         line_offset = line_starts[line_number - 1]
                         displayed_line = cls._shorten_line(
-                            line,
-                            start_offset - line_offset,
-                            end_offset - line_offset,
-                            options.max_line_length,
+                            line=line,
+                            match_start=start_offset - line_offset,
+                            match_end=end_offset - line_offset,
+                            max_line_length=options.max_line_length,
                         )
                     else:
-                        displayed_line = cls._shorten_context_line(line, options.max_line_length)
-                    context.append(_FileSearchLine(line_number, displayed_line))
+                        displayed_line = cls._shorten_context_line(
+                            line=line, max_line_length=options.max_line_length
+                        )
+                    context.append(_FileSearchLine(line_number=line_number, line=displayed_line))
 
                 found.append(
                     _FileSearchMatch(
-                        display_path, start_line_number, end_line_number, tuple(context)
+                        path=display_path,
+                        start_line_number=start_line_number,
+                        end_line_number=end_line_number,
+                        context=tuple(context),
                     )
                 )
                 if remaining is not None and len(found) >= remaining:
@@ -156,14 +161,18 @@ class FileSearcher:
             if options.max_results is not None and len(progress.matches) >= options.max_results:
                 return
             try:
-                if should_skip_entry(entry, options.excluded_names, options.include_hidden):
+                if should_skip_entry(
+                    entry,
+                    excluded_names=options.excluded_names,
+                    include_hidden=options.include_hidden,
+                ):
                     continue
                 if entry.is_symlink() or entry.is_junction():
                     continue
                 if entry.is_dir():
-                    cls._visit(entry, options, progress)
+                    cls._visit(directory=entry, options=options, progress=progress)
                 elif entry.is_file() and cls._matches_file_pattern(
-                    entry, options.root, options.file_patterns
+                    path=entry, root=options.root, patterns=options.file_patterns
                 ):
                     progress.searched_file_count += 1
                     remaining = (
@@ -171,7 +180,7 @@ class FileSearcher:
                         if options.max_results is None
                         else options.max_results - len(progress.matches)
                     )
-                    found = cls._search_file(entry, options, remaining)
+                    found = cls._search_file(file_path=entry, options=options, remaining=remaining)
                     if found is None:
                         progress.skipped_path_count += 1
                     elif found:
@@ -195,7 +204,7 @@ class FileSearcher:
         max_line_length: int | None,
         encoding: str,
     ) -> _FileSearchResult:
-        validate_search_options(query, max_results)
+        validate_search_options(query, max_results=max_results)
         validate_max_line_length(max_line_length)
 
         resolved_path, is_linked = resolve_linked_project_path(path, allow_external_link=True)
@@ -214,16 +223,16 @@ class FileSearcher:
             encoding=encoding,
         )
         progress = _SearchProgress()
-        cls._visit(resolved_path, options, progress)
+        cls._visit(directory=resolved_path, options=options, progress=progress)
         return _FileSearchResult(
-            path,
-            is_linked,
-            query,
-            tuple(progress.matches),
-            progress.searched_file_count,
-            progress.matched_file_count,
-            progress.skipped_path_count,
-            max_results is not None and len(progress.matches) >= max_results,
+            path=path,
+            is_linked=is_linked,
+            query=query,
+            matches=tuple(progress.matches),
+            searched_file_count=progress.searched_file_count,
+            matched_file_count=progress.matched_file_count,
+            skipped_path_count=progress.skipped_path_count,
+            limit_reached=max_results is not None and len(progress.matches) >= max_results,
         )
 
     @staticmethod
@@ -244,7 +253,7 @@ class FileSearcher:
     def _format_result(cls, result: _FileSearchResult) -> str:
         displayed_query = result.query.replace("\r", "\\r").replace("\n", "\\n")
         header = (
-            f"{format_path(result.path, result.is_linked)}\n"
+            f"{format_path(result.path, is_linked=result.is_linked)}\n"
             f"Query: {displayed_query}\n"
             f"Matches: {len(result.matches)}\n"
             f"Matched files: {result.matched_file_count}\n"
@@ -261,6 +270,7 @@ class FileSearcher:
     @classmethod
     def search_files(
         cls,
+        *,
         path: str,
         query: str,
         use_regex: bool = False,
@@ -295,15 +305,15 @@ class FileSearcher:
 
         return cls._format_result(
             cls._search(
-                Path(path),
-                query,
-                use_regex,
-                case_sensitive,
-                file_patterns,
-                include_hidden,
-                excluded_names,
-                max_results,
-                max_line_length,
-                encoding,
+                path=Path(path),
+                query=query,
+                use_regex=use_regex,
+                case_sensitive=case_sensitive,
+                file_patterns=file_patterns,
+                include_hidden=include_hidden,
+                excluded_names=excluded_names,
+                max_results=max_results,
+                max_line_length=max_line_length,
+                encoding=encoding,
             )
         )
