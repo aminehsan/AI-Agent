@@ -148,16 +148,14 @@ class FileDirectoryTree:
         excluded_names: list[str] | None = None,
     ) -> str:
         """
-        List files and directories as a deterministic tree without following links.
-        Configured project directories and their contents are always omitted.
-        Unreadable child paths are skipped and counted; an unreadable root raises an error.
+        Display files and directories as a tree; links are shown but not traversed.
         Args:
-            path: Absolute path of a directory inside the project.
-            max_depth: Maximum depth below the root; null applies no limit; defaults to None.
-            include_hidden: Whether to include hidden files and directories; defaults to False.
-            excluded_names: Exact file or directory names to omit at every depth; defaults to None.
+            path: Absolute directory path in the project, outside excluded directories; an explicitly supplied link must point inside the project, and excluded paths are not shown.
+            max_depth: Maximum depth below the root; None means no limit; defaults to None.
+            include_hidden: Whether to show hidden files and directories; defaults to False.
+            excluded_names: Exact names to omit at every depth; defaults to None.
         Returns:
-            The requested path, formatted tree, displayed entry counts, and skipped path count.
+            The path, tree, displayed item counts, and count of unreadable paths.
         """
 
         return cls._format_result(

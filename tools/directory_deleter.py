@@ -46,9 +46,9 @@ class DirectoryDeleter:
     @classmethod
     def delete_directory(cls, *, path: str) -> str:
         """
-        Permanently delete an empty directory or its link at an absolute path.
+        Permanently delete an empty directory or a directory link; deleting a link does not affect its target.
         Args:
-            path: Absolute path of an empty directory inside the project and outside excluded directories; deleting a directory link removes only the link.
+            path: Absolute directory path in the project, outside excluded directories; the project root is not allowed.
         Returns:
             The requested path and deletion status.
         """

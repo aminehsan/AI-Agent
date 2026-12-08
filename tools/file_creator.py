@@ -38,11 +38,11 @@ class FileCreator:
     @classmethod
     def create_file(cls, *, path: str, content: str, encoding: str = "utf-8") -> str:
         """
-        Create a new text file at an absolute path.
+        Create a new file.
         Args:
-            path: Absolute path of a new text file inside the project and outside excluded directories.
-            content: Text to write exactly as provided.
-            encoding: Text encoding used to write the file; defaults to utf-8.
+            path: Absolute file path in the project, outside excluded directories; its parent must exist, and the path must not already exist.
+            content: Content to write to the file.
+            encoding: File encoding; defaults to utf-8.
         Returns:
             The requested path, creation status, and number of characters written.
         """

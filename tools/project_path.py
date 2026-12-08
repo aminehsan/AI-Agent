@@ -9,7 +9,7 @@ class ProjectPath:
         """
         Show the absolute root path of the current project.
         Returns:
-            The formatted absolute project path.
+            The absolute project root path.
         """
 
         return format_path(settings.project_root)

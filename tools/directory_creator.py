@@ -24,9 +24,9 @@ class DirectoryCreator:
     @classmethod
     def create_directory(cls, *, path: str) -> str:
         """
-        Create a new directory at an absolute path.
+        Create a new directory.
         Args:
-            path: Absolute path of a new directory inside the project and outside excluded directories.
+            path: Absolute directory path in the project, outside excluded directories; its parent must exist, and the path must not already exist.
         Returns:
             The requested path and creation status.
         """

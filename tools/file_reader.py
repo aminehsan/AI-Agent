@@ -61,14 +61,14 @@ class FileReader:
         encoding: str = "utf-8",
     ) -> str:
         """
-        Read text from an absolute file path.
+        Read part of a file.
         Args:
-            path: Absolute path of a text file inside the project and outside excluded directories; links to external files may be read.
-            start_line: First line to return, using one-based numbering; defaults to 1.
-            end_line: Last line to return, inclusive; null reads to end of file; defaults to None.
-            encoding: Text encoding used to read the file; defaults to utf-8.
+            path: Absolute file path in the project, outside excluded directories; a link to a file outside the project is allowed.
+            start_line: First line number, starting at 1; defaults to 1.
+            end_line: Last line number, inclusive; None reads to the end of the file; defaults to None.
+            encoding: File encoding; defaults to utf-8.
         Returns:
-            The requested path, selected line range, and line-numbered text.
+            The path, line range, and line-numbered content.
         """
 
         return cls._format_result(

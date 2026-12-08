@@ -47,13 +47,12 @@ class FileMover:
     @classmethod
     def move_file(cls, *, path: str, destination_path: str) -> str:
         """
-        Move or rename an existing regular file to an unused path on the same filesystem. To rename it, provide the full destination path with the new filename, either in the same directory or in a different directory.
-        Both supplied paths and their resolved paths must be inside the project and outside excluded directories.
+        Move or rename a file.
         Args:
-            path: Absolute path of the file to move. Symbolic links are not accepted as files.
-            destination_path: Absolute path including the desired file name. Its parent must exist.
+            path: Absolute file path in the project, outside excluded directories; the file itself must not be a link.
+            destination_path: New absolute path in the project, outside excluded directories; it must not exist, and its parent must exist.
         Returns:
-            The requested source and destination paths and move status.
+            The requested paths and move status.
         """
 
         return cls._format_result(

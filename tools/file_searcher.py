@@ -283,24 +283,20 @@ class FileSearcher:
         encoding: str = "utf-8",
     ) -> str:
         """
-        Search text recursively without following links found during traversal.
-        An explicitly supplied directory link may be searched.
-        Literal and regex queries can match across lines; regex dots also match newlines.
-        Configured project directories and their contents are always omitted.
-        Unreadable child paths are skipped and counted; an unreadable root raises an error.
+        Search file contents recursively; discovered links and excluded project directories are not traversed.
         Args:
-            path: Absolute path of a directory inside the project; an explicitly supplied link may point outside it.
+            path: Absolute directory path in the project, outside excluded directories; an explicitly supplied link may point outside the project.
             query: Literal text or regular expression to search for; must not be empty.
-            use_regex: Whether query is a Python regular expression; defaults to False.
-            case_sensitive: Whether letter case must match; defaults to False.
-            file_patterns: Optional glob patterns for relative file paths, such as ["*.py", "src/**/*.ts"].
+            use_regex: Whether to interpret query as a regular expression; defaults to False.
+            case_sensitive: Whether matching is case-sensitive; defaults to False.
+            file_patterns: Glob patterns for relative file paths, such as ["*.py", "src/**/*.ts"]; defaults to None.
             include_hidden: Whether to search hidden files and directories; defaults to False.
             excluded_names: Exact file or directory names to omit at every depth; defaults to None.
-            max_results: Maximum matching occurrences to return; None means unlimited; defaults to None.
-            max_line_length: Maximum original characters per displayed line; None means unlimited; defaults to None.
-            encoding: Text encoding used to read files; defaults to utf-8.
+            max_results: Maximum number of matches; None means no limit; defaults to None.
+            max_line_length: Maximum original characters per displayed line; None shows the full line; defaults to None.
+            encoding: File encoding; defaults to utf-8.
         Returns:
-            Search statistics and matching occurrences with absolute paths and line ranges.
+            Search statistics and matches with absolute paths, line numbers, and one context line on each side.
         """
 
         return cls._format_result(

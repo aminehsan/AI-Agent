@@ -39,9 +39,9 @@ class FileDeleter:
     @classmethod
     def delete_file(cls, *, path: str) -> str:
         """
-        Permanently delete a file or its symbolic link at an absolute path.
+        Permanently delete a file or its symbolic link; deleting a link does not affect its target.
         Args:
-            path: Absolute path of a file inside the project and outside excluded directories; deleting a file link removes only the link.
+            path: Absolute file path in the project, outside excluded directories.
         Returns:
             The requested path and deletion status.
         """

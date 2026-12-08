@@ -100,21 +100,21 @@ def validate_max_line_length(max_line_length: int | None) -> None:
         raise ValueError("max_line_length must be positive.")
 
 
-def validate_edit_text(*, old_text: str, new_text: str) -> None:
-    if not old_text:
-        raise ValueError("old_text must not be empty.")
-    if old_text == new_text:
-        raise ValueError("new_text must differ from old_text.")
+def validate_edit(*, old: str, new: str) -> None:
+    if not old:
+        raise ValueError("old must not be empty.")
+    if old == new:
+        raise ValueError("new must differ from old.")
 
 
-def validate_single_occurrence(content: str, *, old_text: str) -> None:
+def validate_single_occurrence(content: str, *, old: str) -> None:
     match_count = 0
-    match_index = content.find(old_text)
+    match_index = content.find(old)
     while match_index != -1:
         match_count += 1
-        match_index = content.find(old_text, match_index + 1)
+        match_index = content.find(old, match_index + 1)
     if match_count != 1:
-        raise ValueError(f"old_text must occur exactly once; found {match_count} occurrences.")
+        raise ValueError(f"old must occur exactly once; found {match_count} occurrences.")
 
 
 def validate_not_hard_linked(link_count: int) -> None:

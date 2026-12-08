@@ -55,15 +55,12 @@ class DirectoryMover:
     @classmethod
     def move_directory(cls, *, path: str, destination_path: str) -> str:
         """
-        Move or rename an existing directory and all its contents to an unused path on the same filesystem.
-        To rename it, provide the full destination path with the new directory name, either under the same parent directory or under a different one.
-        Both supplied paths and their resolved paths must be inside the project and outside excluded directories.
+        Move or rename a directory.
         Args:
-            path: Absolute path of the directory to move. The project root, symbolic links,
-                junctions, and directories containing excluded project directories are ineligible.
-            destination_path: Absolute path including the desired directory name. Its parent must exist outside the source directory.
+            path: Absolute directory path in the project, outside excluded directories.
+            destination_path: New absolute path in the project, outside excluded directories; it must not exist, and its parent must exist outside the source directory.
         Returns:
-            The requested source and destination paths and move status.
+            The requested paths and move status.
         """
 
         return cls._format_result(

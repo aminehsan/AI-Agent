@@ -169,21 +169,18 @@ class PathFinder:
         max_results: int | None = None,
     ) -> str:
         """
-        Find files and directories recursively by name or glob pattern without reading file contents.
-        Matching symbolic links and junctions are reported as links and are never traversed.
-        An explicitly supplied directory link may be searched if its target stays inside the project.
-        Configured project directories and their contents are always omitted.
-        Unreadable child paths are skipped and counted; an unreadable root raises an error.
+        Find files and directories recursively by name or glob pattern.
+        Discovered links and excluded project directories are not traversed; matching links are reported.
         Args:
-            path: Absolute path of the directory to search inside the project.
-            query: Exact basename, or a glob pattern when use_glob is true. A glob without path separators, such as "*.py", matches names at any depth. A glob with separators, such as "src/**/*.py", matches paths relative to the search directory. On Windows, both slash styles are accepted. A trailing separator limits matches to directories. The query must not be empty.
+            path: Absolute directory path in the project, outside excluded directories; an explicitly supplied link must point inside the project.
+            query: Exact name or glob pattern; must not be empty. A pattern without separators matches at any depth, while one with separators matches relative to path; a trailing separator matches directories only.
             use_glob: Whether to interpret query as a glob pattern; defaults to False.
-            case_sensitive: Whether letter case must match; defaults to False.
+            case_sensitive: Whether matching is case-sensitive; defaults to False.
             include_hidden: Whether to include hidden files and directories; defaults to False.
-            excluded_names: Exact entry names to omit at every depth; defaults to None.
-            max_results: Maximum matches to return; None means unlimited; defaults to None.
+            excluded_names: Exact names to omit at every depth; defaults to None.
+            max_results: Maximum number of matches; None means no limit; defaults to None.
         Returns:
-            Matching absolute paths with entry types, match and skipped path counts, and limit status.
+            Absolute paths with each item type, match and skipped-path counts, and limit status.
         """
 
         return cls._format_result(
