@@ -80,14 +80,15 @@ class _Settings(BaseSettings):
 
     @cached_property
     def excluded_project_directories(self) -> frozenset[Path]:
-        directories = (
+        directory_names = (
             self.project_state_directory_name,
             ".git",
             ".idea",
             ".vscode",
             ".venv",
         )
-        return frozenset(self.project_root / directory for directory in directories)
+        directories = frozenset(self.project_root / name for name in directory_names)
+        return directories.union(directory.resolve() for directory in directories)
 
 
 settings = _Settings()

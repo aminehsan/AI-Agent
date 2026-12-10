@@ -52,19 +52,12 @@ def validate_destination_outside_source_directory(path: Path, *, destination_pat
 
 
 def validate_non_excluded_project_path(path: Path) -> None:
-    directories = tuple(directory.resolve() for directory in settings.excluded_project_directories)
-    if any(
-        path.is_relative_to(directory)
-        for directory in (*settings.excluded_project_directories, *directories)
-    ):
+    if any(path.is_relative_to(directory) for directory in settings.excluded_project_directories):
         raise ValueError(f"Path must not be inside an excluded project directory: {path}")
 
 
 def validate_no_excluded_project_descendants(path: Path) -> None:
-    if any(
-        directory.is_relative_to(path) or directory.resolve().is_relative_to(path)
-        for directory in settings.excluded_project_directories
-    ):
+    if any(directory.is_relative_to(path) for directory in settings.excluded_project_directories):
         raise ValueError(f"Path must not contain an excluded project directory: {path}")
 
 

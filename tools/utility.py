@@ -2,6 +2,7 @@ from os import name as os_name
 from os import stat_result
 from os.path import samestat
 from pathlib import Path
+from stat import S_ISLNK
 
 from settings import settings
 
@@ -39,13 +40,18 @@ def format_path(path: Path, *, is_linked: bool = False) -> str:
     return f"Path: {path}" + ("\nLink: yes" if is_linked else "")
 
 
+def is_path_link(path: Path, *, lstat_result: stat_result | None = None) -> bool:
+    is_symlink = path.is_symlink() if lstat_result is None else S_ISLNK(lstat_result.st_mode)
+    return is_symlink or path.is_junction()
+
+
 def is_linked_project_path(path: Path) -> bool:
     validate_logical_project_path(path)
     current_path = settings.project_root
     is_linked = False
     for part in path.relative_to(current_path).parts:
         current_path /= part
-        is_linked = is_linked or current_path.is_symlink() or current_path.is_junction()
+        is_linked = is_linked or is_path_link(current_path)
     return is_linked
 
 
