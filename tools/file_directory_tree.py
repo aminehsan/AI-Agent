@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .utility import format_path, resolve_linked_project_path, should_skip_entry
 from .validate import validate_directory_path, validate_max_depth
@@ -8,6 +9,7 @@ from .validate import validate_directory_path, validate_max_depth
 @dataclass(frozen=True, slots=True)
 class _FileDirectoryTreeResult:
     path: Path
+    limits: dict[str, Any]
     is_linked: bool
     tree_lines: tuple[str, ...]
     link_count: int
@@ -90,6 +92,20 @@ class FileDirectoryTree:
 
         return link_count, directory_count, file_count, skipped_path_count
 
+    @staticmethod
+    def _format_limits(
+        max_depth: int | None, include_hidden: bool, excluded_names: list[str] | None
+    ) -> dict[str, Any]:
+        return {
+            name: value
+            for name, value in (
+                ("max_depth", max_depth),
+                ("include_hidden", False if not include_hidden else None),
+                ("excluded_names", excluded_names or None),
+            )
+            if value is not None
+        }
+
     @classmethod
     def _build(
         cls,
@@ -118,6 +134,11 @@ class FileDirectoryTree:
 
         return _FileDirectoryTreeResult(
             path=path,
+            limits=cls._format_limits(
+                max_depth=max_depth,
+                include_hidden=include_hidden,
+                excluded_names=excluded_names,
+            ),
             is_linked=is_linked,
             tree_lines=tuple(tree_lines),
             link_count=link_count,
@@ -128,9 +149,12 @@ class FileDirectoryTree:
 
     @staticmethod
     def _format_result(result: _FileDirectoryTreeResult) -> str:
+        formatted_limits = ", ".join(f"{name}={value}" for name, value in result.limits.items())
+        limits_line = f"Limits: {formatted_limits}\n" if formatted_limits else ""
         formatted_tree = "\n".join(result.tree_lines)
         return (
             f"{format_path(result.path, is_linked=result.is_linked)}\n"
+            f"{limits_line}"
             f"Links: {result.link_count}\n"
             f"Directories: {result.directory_count}\n"
             f"Files: {result.file_count}\n"
@@ -144,7 +168,7 @@ class FileDirectoryTree:
         *,
         path: str,
         max_depth: int | None = None,
-        include_hidden: bool = False,
+        include_hidden: bool = True,
         excluded_names: list[str] | None = None,
     ) -> str:
         """
@@ -152,10 +176,10 @@ class FileDirectoryTree:
         Args:
             path: Absolute directory path in the project, outside excluded directories; an explicitly supplied link must point inside the project, and excluded paths are not shown.
             max_depth: Maximum depth below the root; None means no limit; defaults to None.
-            include_hidden: Whether to show hidden files and directories; defaults to False.
+            include_hidden: Whether to show hidden files and directories; defaults to True.
             excluded_names: Exact names to omit at every depth; defaults to None.
         Returns:
-            The path, tree, displayed item counts, and count of unreadable paths.
+            The path, applied limitation, tree, displayed item counts, and count of unreadable paths.
         """
 
         return cls._format_result(

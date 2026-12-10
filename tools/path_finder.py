@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .utility import format_path, is_windows_os, resolve_linked_project_path, should_skip_entry
 from .validate import validate_directory_path, validate_search_options
@@ -14,6 +15,7 @@ class _PathMatch:
 @dataclass(frozen=True, slots=True)
 class _PathFindResult:
     path: Path
+    limits: dict[str, Any]
     is_linked: bool
     query: str
     matches: tuple[_PathMatch, ...]
@@ -97,6 +99,20 @@ class PathFinder:
 
         return skipped_path_count
 
+    @staticmethod
+    def _format_limits(
+        max_results: int | None, include_hidden: bool, excluded_names: list[str] | None
+    ) -> dict[str, Any]:
+        return {
+            name: value
+            for name, value in (
+                ("max_results", max_results),
+                ("include_hidden", False if not include_hidden else None),
+                ("excluded_names", excluded_names or None),
+            )
+            if value is not None
+        }
+
     @classmethod
     def _find(
         cls,
@@ -131,6 +147,11 @@ class PathFinder:
 
         return _PathFindResult(
             path=path,
+            limits=cls._format_limits(
+                max_results=max_results,
+                include_hidden=include_hidden,
+                excluded_names=excluded_names,
+            ),
             is_linked=is_linked,
             query=query,
             matches=tuple(matches),
@@ -140,9 +161,12 @@ class PathFinder:
 
     @staticmethod
     def _format_result(result: _PathFindResult) -> str:
+        formatted_limits = ", ".join(f"{name}={value}" for name, value in result.limits.items())
+        limits_line = f"Limits: {formatted_limits}\n" if formatted_limits else ""
         displayed_query = result.query.replace("\r", "\\r").replace("\n", "\\n")
         header = (
             f"{format_path(result.path, is_linked=result.is_linked)}\n"
+            f"{limits_line}"
             f"Query: {displayed_query}\n"
             f"Matches: {len(result.matches)}\n"
             f"Skipped paths: {result.skipped_path_count}\n"
@@ -164,7 +188,7 @@ class PathFinder:
         query: str,
         use_glob: bool = False,
         case_sensitive: bool = False,
-        include_hidden: bool = False,
+        include_hidden: bool = True,
         excluded_names: list[str] | None = None,
         max_results: int | None = None,
     ) -> str:
@@ -176,11 +200,11 @@ class PathFinder:
             query: Exact name or glob pattern; must not be empty. A pattern without separators matches at any depth, while one with separators matches relative to path; a trailing separator matches directories only.
             use_glob: Whether to interpret query as a glob pattern; defaults to False.
             case_sensitive: Whether matching is case-sensitive; defaults to False.
-            include_hidden: Whether to include hidden files and directories; defaults to False.
+            include_hidden: Whether to include hidden files and directories; defaults to True.
             excluded_names: Exact names to omit at every depth; defaults to None.
             max_results: Maximum number of matches; None means no limit; defaults to None.
         Returns:
-            Absolute paths with each item type, match and skipped-path counts, and limit status.
+            Absolute paths with each item type, applied limitation, match and skipped-path counts, and limit status.
         """
 
         return cls._format_result(

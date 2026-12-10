@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .utility import format_path, resolve_linked_project_path
 from .validate import validate_file_path, validate_line_range
@@ -8,6 +9,7 @@ from .validate import validate_file_path, validate_line_range
 @dataclass(frozen=True, slots=True)
 class _FileReadResult:
     path: Path
+    limits: dict[str, Any]
     content_lines: tuple[str, ...]
     first_line_number: int
     is_linked: bool
@@ -15,7 +17,20 @@ class _FileReadResult:
 
 class FileReader:
     @staticmethod
-    def _read(path: Path, start_line: int, end_line: int | None, encoding: str) -> _FileReadResult:
+    def _format_limits(start_line: int, end_line: int | None) -> dict[str, Any]:
+        return {
+            name: value
+            for name, value in (
+                ("start_line", start_line if start_line != 1 else None),
+                ("end_line", end_line),
+            )
+            if value is not None
+        }
+
+    @classmethod
+    def _read(
+        cls, path: Path, start_line: int, end_line: int | None, encoding: str
+    ) -> _FileReadResult:
         validate_line_range(start_line=start_line, end_line=end_line)
 
         resolved_path, is_linked = resolve_linked_project_path(path, allow_external_link=True)
@@ -27,6 +42,7 @@ class FileReader:
         selected_lines = lines[start_line - 1 : end_line]
         return _FileReadResult(
             path=path,
+            limits=cls._format_limits(start_line=start_line, end_line=end_line),
             content_lines=tuple(selected_lines),
             first_line_number=start_line,
             is_linked=is_linked,
@@ -34,9 +50,11 @@ class FileReader:
 
     @staticmethod
     def _format_result(result: _FileReadResult) -> str:
-        header = format_path(result.path, is_linked=result.is_linked)
+        formatted_header = format_path(result.path, is_linked=result.is_linked)
+        formatted_limits = ", ".join(f"{name}={value}" for name, value in result.limits.items())
+        limits_line = f"\nLimits: {formatted_limits}" if formatted_limits else ""
         if not result.content_lines:
-            return f"{header}\nContent: No content found from line {result.first_line_number}"
+            return f"{formatted_header}{limits_line}\nContent: No content found from line {result.first_line_number}"
 
         last_line_number = result.first_line_number + len(result.content_lines) - 1
         line_number_width = len(str(last_line_number))
@@ -47,9 +65,7 @@ class FileReader:
                 start=result.first_line_number,
             )
         )
-        return (
-            f"{header}\nLines: {result.first_line_number} - {last_line_number}\nContent:\n{content}"
-        )
+        return f"{formatted_header}{limits_line}\nLines: {result.first_line_number} - {last_line_number}\nContent:\n{content}"
 
     @classmethod
     def read_file(
@@ -68,7 +84,7 @@ class FileReader:
             end_line: Last line number, inclusive; None reads to the end of the file; defaults to None.
             encoding: File encoding; defaults to utf-8.
         Returns:
-            The path, line range, and line-numbered content.
+            The path, applied limitation, line range, and line-numbered content.
         """
 
         return cls._format_result(

@@ -2,6 +2,7 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 from pathlib import Path
 from re import DOTALL, IGNORECASE, MULTILINE, Pattern, compile, escape
+from typing import Any
 
 from .utility import format_path, resolve_linked_project_path, should_skip_entry
 from .validate import validate_directory_path, validate_max_line_length, validate_search_options
@@ -24,6 +25,7 @@ class _FileSearchMatch:
 @dataclass(frozen=True, slots=True)
 class _FileSearchResult:
     path: Path
+    limits: dict[str, Any]
     is_linked: bool
     query: str
     matches: tuple[_FileSearchMatch, ...]
@@ -190,6 +192,26 @@ class FileSearcher:
             except OSError:
                 progress.skipped_path_count += 1
 
+    @staticmethod
+    def _format_limits(
+        file_patterns: list[str] | None,
+        include_hidden: bool,
+        excluded_names: list[str] | None,
+        max_results: int | None,
+        max_line_length: int | None,
+    ) -> dict[str, Any]:
+        return {
+            name: value
+            for name, value in (
+                ("file_patterns", file_patterns or None),
+                ("include_hidden", False if not include_hidden else None),
+                ("excluded_names", excluded_names or None),
+                ("max_results", max_results),
+                ("max_line_length", max_line_length),
+            )
+            if value is not None
+        }
+
     @classmethod
     def _search(
         cls,
@@ -226,6 +248,13 @@ class FileSearcher:
         cls._visit(directory=resolved_path, options=options, progress=progress)
         return _FileSearchResult(
             path=path,
+            limits=cls._format_limits(
+                file_patterns=file_patterns,
+                include_hidden=include_hidden,
+                excluded_names=excluded_names,
+                max_results=max_results,
+                max_line_length=max_line_length,
+            ),
             is_linked=is_linked,
             query=query,
             matches=tuple(progress.matches),
@@ -251,9 +280,12 @@ class FileSearcher:
 
     @classmethod
     def _format_result(cls, result: _FileSearchResult) -> str:
+        formatted_limits = ", ".join(f"{name}={value}" for name, value in result.limits.items())
+        limits_line = f"Limits: {formatted_limits}\n" if formatted_limits else ""
         displayed_query = result.query.replace("\r", "\\r").replace("\n", "\\n")
-        header = (
+        formatted_header = (
             f"{format_path(result.path, is_linked=result.is_linked)}\n"
+            f"{limits_line}"
             f"Query: {displayed_query}\n"
             f"Matches: {len(result.matches)}\n"
             f"Matched files: {result.matched_file_count}\n"
@@ -262,10 +294,10 @@ class FileSearcher:
             f"Limit reached: {'yes' if result.limit_reached else 'no'}"
         )
         if not result.matches:
-            return f"{header}\nResults: No matches found"
+            return f"{formatted_header}\nResults: No matches found"
 
         content = "\n\n".join(cls._format_match(match) for match in result.matches)
-        return f"{header}\nResults:\n{content}"
+        return f"{formatted_header}\nResults:\n{content}"
 
     @classmethod
     def search_files(
@@ -276,7 +308,7 @@ class FileSearcher:
         use_regex: bool = False,
         case_sensitive: bool = False,
         file_patterns: list[str] | None = None,
-        include_hidden: bool = False,
+        include_hidden: bool = True,
         excluded_names: list[str] | None = None,
         max_results: int | None = None,
         max_line_length: int | None = None,
@@ -290,13 +322,13 @@ class FileSearcher:
             use_regex: Whether to interpret query as a regular expression; defaults to False.
             case_sensitive: Whether matching is case-sensitive; defaults to False.
             file_patterns: Glob patterns for relative file paths, such as ["*.py", "src/**/*.ts"]; defaults to None.
-            include_hidden: Whether to search hidden files and directories; defaults to False.
+            include_hidden: Whether to search hidden files and directories; defaults to True.
             excluded_names: Exact file or directory names to omit at every depth; defaults to None.
             max_results: Maximum number of matches; None means no limit; defaults to None.
             max_line_length: Maximum original characters per displayed line; None shows the full line; defaults to None.
             encoding: File encoding; defaults to utf-8.
         Returns:
-            Search statistics and matches with absolute paths, line numbers, and one context line on each side.
+            Search statistics and matches with absolute paths, applied limitation, line numbers, and one context line on each side.
         """
 
         return cls._format_result(
