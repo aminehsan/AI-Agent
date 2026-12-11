@@ -1,9 +1,11 @@
 from collections.abc import Iterator
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from os import readlink, stat_result
 from pathlib import Path
 from stat import S_ISDIR, S_ISREG
 from types import MappingProxyType
+from typing import Literal
 
 from settings import settings
 
@@ -13,33 +15,33 @@ from .validate import validate_logical_project_path, validate_non_project_root_p
 
 @dataclass(frozen=True, slots=True)
 class _ProjectEntry:
-    kind: str
+    kind: Literal["file", "directory", "link", "other"]
     content: bytes | str | None = None
 
 
 class ProjectSnapshot:
-    def __init__(self, path: Path) -> None:
+    def __init__(self) -> None:
+        self._path = settings.project_root
         initial_entries: dict[str, _ProjectEntry] = {}
-        initial_unreadable: set[Path] = set()
-        self._path = path
+        initial_unreadable: set[str] = set()
 
-        for _path, _entry in self.iter_current_entries():
-            if _entry is None:
-                initial_unreadable.add(_path)
+        for path, entry in self.iter_current_entries():
+            if entry is None:
+                initial_unreadable.add(str(path))
             else:
-                initial_entries[str(_path)] = _entry
+                initial_entries[str(path)] = entry
         self.initial_entries = MappingProxyType(initial_entries)
         self.initial_unreadable = frozenset(initial_unreadable)
 
     @staticmethod
     def describe_entry_change(before: _ProjectEntry | None, after: _ProjectEntry | None) -> str:
-        if before is None and after is not None:
-            return f"Added ({after.kind})"
-        if after is None and before is not None:
+        if before is None:
+            return f"Added ({after.kind})" if after is not None else "Modified"
+        if after is None:
             return f"Deleted ({before.kind})"
-        if before is not None and after is not None and before.kind != after.kind:
+        if before.kind != after.kind:
             return f"Modified ({before.kind} to {after.kind})"
-        return "Modified"
+        return f"Modified ({after.kind})"
 
     @staticmethod
     def _read_entry(path: Path, original_stat: stat_result) -> _ProjectEntry:
@@ -107,14 +109,20 @@ class ProjectSnapshot:
 
         return self._read_entry(path=current, original_stat=current_stat)
 
+    @staticmethod
+    def is_unreadable(path: Path, unreadable: AbstractSet[str]) -> bool:
+        if not unreadable:
+            return False
+        return str(path) in unreadable or any(str(parent) in unreadable for parent in path.parents)
+
     def read_versions(self, path: Path) -> tuple[Path, _ProjectEntry | None, _ProjectEntry | None]:
         validate_logical_project_path(path)
         validate_non_project_root_path(path)
 
         path = self._path / path.relative_to(self._path)
-        if any(path.is_relative_to(skipped) for skipped in self.initial_unreadable):
+        if self.is_unreadable(path=path, unreadable=self.initial_unreadable):
             raise OSError(f"Initial version could not be read: {path}")
         return path, self.initial_entries.get(str(path)), self._read_current_path(path)
 
 
-project_snapshot = ProjectSnapshot(settings.project_root)
+project_snapshot = ProjectSnapshot()
