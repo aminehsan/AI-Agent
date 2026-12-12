@@ -37,7 +37,7 @@ def should_skip_entry(entry: Path, *, excluded_names: frozenset[str], include_hi
 
 
 def format_path(path: Path, *, is_linked: bool = False) -> str:
-    return f"Path: {path}" + ("\nLink: yes" if is_linked else "")
+    return f"Path: {path}" + (" (Contains Link)" if is_linked else "")
 
 
 def is_path_link(path: Path, *, lstat_result: stat_result | None = None) -> bool:
