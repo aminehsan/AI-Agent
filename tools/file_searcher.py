@@ -320,8 +320,8 @@ class FileSearcher:
         file_patterns: list[str] | None = None,
         include_hidden: bool = True,
         excluded_names: list[str] | None = None,
-        max_results: int | None = None,
-        max_line_length: int | None = None,
+        max_results: int | None = 10,
+        max_line_length: int | None = 160,
         encoding: str = "utf-8",
     ) -> str:
         """
@@ -334,8 +334,8 @@ class FileSearcher:
             file_patterns: Glob patterns for relative file paths, such as ["*.py", "src/**/*.ts"]; defaults to None.
             include_hidden: Whether to search hidden files and directories; defaults to True.
             excluded_names: Exact file or directory names to omit at every depth; defaults to None.
-            max_results: Maximum number of matches; None means no limit; defaults to None.
-            max_line_length: Maximum original characters per displayed line; None shows the full line; defaults to None.
+            max_results: Maximum number of matches; None means no limit; defaults to 10.
+            max_line_length: Maximum original characters per displayed line; None shows the full line; defaults to 160.
             encoding: File encoding; defaults to utf-8.
         Returns:
             Search statistics and matches with absolute paths and context lines. Limit reached means more matches exist; Lines truncated reports shortened displayed lines.

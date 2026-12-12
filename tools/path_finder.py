@@ -190,7 +190,7 @@ class PathFinder:
         case_sensitive: bool = False,
         include_hidden: bool = True,
         excluded_names: list[str] | None = None,
-        max_results: int | None = None,
+        max_results: int | None = 30,
     ) -> str:
         """
         Find files and directories recursively by name or glob pattern.
@@ -202,7 +202,7 @@ class PathFinder:
             case_sensitive: Whether matching is case-sensitive; defaults to False.
             include_hidden: Whether to include hidden files and directories; defaults to True.
             excluded_names: Exact names to omit at every depth; defaults to None.
-            max_results: Maximum number of matches; None means no limit; defaults to None.
+            max_results: Maximum number of matches; None means no limit; defaults to 30.
         Returns:
             Absolute paths with each item type, applied limitation, match and skipped-path counts. Limit reached means more matches exist.
         """

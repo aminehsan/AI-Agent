@@ -78,7 +78,7 @@ class FileReader:
         *,
         path: str,
         start_line: int = 1,
-        end_line: int | None = None,
+        end_line: int | None = 150,
         encoding: str = "utf-8",
     ) -> str:
         """
@@ -86,7 +86,7 @@ class FileReader:
         Args:
             path: Absolute file path in the project, outside excluded directories; a link to a file outside the project is allowed.
             start_line: First line number, starting at 1; defaults to 1.
-            end_line: Last line number, inclusive; None reads to the end of the file; defaults to None.
+            end_line: Last line number, inclusive; None reads to the end of the file; defaults to 150.
             encoding: File encoding; defaults to utf-8.
         Returns:
             The path, applied limitation, whether end_line omitted later lines, line range, and line-numbered content.
