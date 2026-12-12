@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from .project_snapshot import ProjectSnapshot
+from .utility import format_path
 
 
 class ProjectChangeLister:
@@ -15,33 +16,36 @@ class ProjectChangeLister:
         """
 
         initial_entries = self._snapshot.initial_entries
-        changes: dict[str, str] = {}
-        remaining = set(initial_entries)
         unreadable = set(self._snapshot.initial_unreadable)
-        for path, entry in self._snapshot.iter_current_entries():
-            if entry is None:
-                unreadable.add(path)
-                continue
+        remaining = set(initial_entries)
+        changes: dict[str, str] = {}
 
+        for path, entry in self._snapshot.iter_current_entries():
             key = str(path)
+            if entry is None:
+                unreadable.add(key)
+                continue
             remaining.discard(key)
             original = initial_entries.get(key)
             if original != entry:
-                changes[key] = ProjectSnapshot.describe_entry_change(before=original, after=entry)
+                changes[key] = self._snapshot.describe_entry_change(before=original, after=entry)
 
         for key in remaining:
-            changes[key] = ProjectSnapshot.describe_entry_change(
+            changes[key] = self._snapshot.describe_entry_change(
                 before=initial_entries[key], after=None
             )
 
         lines = [
             f"{status}: {key}"
             for key, status in sorted(changes.items())
-            if not any(Path(key).is_relative_to(path) for path in unreadable)
+            if not self._snapshot.is_unreadable(path=Path(key), unreadable=unreadable)
         ]
-        if not lines:
+        if lines:
+            lines.insert(0, f"Project changes ({len(lines)}):")
+        else:
             lines.append("No changes found in readable paths." if unreadable else "No changes.")
         if unreadable:
-            lines.append("Incomplete comparison. Unreadable paths:")
-            lines.extend(sorted(str(path) for path in unreadable))
+            lines.append(f"Incomplete comparison. Unreadable paths ({len(unreadable)}):")
+            lines.extend(sorted(unreadable))
+        lines.insert(0, format_path(self._snapshot.path))
         return "\n".join(lines)

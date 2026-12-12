@@ -21,7 +21,7 @@ class _ProjectEntry:
 
 class ProjectSnapshot:
     def __init__(self) -> None:
-        self._path = settings.project_root
+        self.path = settings.project_root
         initial_entries: dict[str, _ProjectEntry] = {}
         initial_unreadable: set[str] = set()
 
@@ -61,10 +61,10 @@ class ProjectSnapshot:
 
     def iter_current_entries(self) -> Iterator[tuple[Path, _ProjectEntry | None]]:
         excluded_paths = settings.excluded_project_directories
-        if any(self._path.is_relative_to(path) for path in excluded_paths):
+        if any(self.path.is_relative_to(path) for path in excluded_paths):
             return
 
-        directories = [self._path]
+        directories = [self.path]
         while directories:
             directory = directories.pop()
             try:
@@ -91,13 +91,13 @@ class ProjectSnapshot:
                 yield path, entry
 
     def _read_current_path(self, path: Path) -> _ProjectEntry | None:
-        current = self._path
+        current = self.path
         current_stat = current.lstat()
         if not S_ISDIR(current_stat.st_mode) or current.is_junction():
             raise OSError(f"Path is no longer a regular directory: {current}")
 
         try:
-            for part in path.relative_to(self._path).parts:
+            for part in path.relative_to(self.path).parts:
                 if not S_ISDIR(current_stat.st_mode) or current.is_junction():
                     return None
                 if is_windows_os() and part not in (entry.name for entry in current.iterdir()):
@@ -119,7 +119,7 @@ class ProjectSnapshot:
         validate_logical_project_path(path)
         validate_non_project_root_path(path)
 
-        path = self._path / path.relative_to(self._path)
+        path = self.path / path.relative_to(self.path)
         if self.is_unreadable(path=path, unreadable=self.initial_unreadable):
             raise OSError(f"Initial version could not be read: {path}")
         return path, self.initial_entries.get(str(path)), self._read_current_path(path)

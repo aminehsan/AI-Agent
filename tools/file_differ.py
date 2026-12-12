@@ -1,4 +1,5 @@
 from difflib import unified_diff
+from io import StringIO
 from pathlib import Path
 
 from .project_snapshot import ProjectSnapshot
@@ -31,30 +32,27 @@ class FileDiffer:
         header = format_path(file_path)
         if before == after:
             return f"{header}\nStatus: Unchanged"
-        header = (
-            f"{header}\nStatus: {ProjectSnapshot.describe_entry_change(before=before, after=after)}"
-        )
+
+        status = self._snapshot.describe_entry_change(before=before, after=after)
+        header = f"{header}\nStatus: {status}"
 
         try:
             old_text = old_content.decode(encoding) if isinstance(old_content, bytes) else ""
             new_text = new_content.decode(encoding) if isinstance(new_content, bytes) else ""
         except UnicodeDecodeError:
             return f"{header}\nText diff unavailable: file is binary or cannot be decoded as {encoding}."
+
         if "\0" in old_text or "\0" in new_text:
             return f"{header}\nText diff unavailable: binary content."
 
         diff = unified_diff(
-            old_text.splitlines(keepends=True),
-            new_text.splitlines(keepends=True),
+            StringIO(old_text, newline="\n").readlines(),
+            StringIO(new_text, newline="\n").readlines(),
             fromfile="run start" if isinstance(old_content, bytes) else "/dev/null",
             tofile="current" if isinstance(new_content, bytes) else "/dev/null",
         )
-        lines: list[str] = []
-        for line in diff:
-            if line.endswith("\n"):
-                lines.append(line)
-            elif line.endswith("\r"):
-                lines.append(f"{line}\n")
-            else:
-                lines.append(f"{line}\n\\ No newline at end of file\n")
-        return f"{header}\n\n{''.join(lines)}" if lines else f"{header}\nNo text differences."
+        lines = [
+            line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n"
+            for line in diff
+        ]
+        return f"{header}\n{''.join(lines)}" if lines else f"{header}\nNo text differences."
