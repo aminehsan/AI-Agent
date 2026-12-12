@@ -296,7 +296,7 @@ class FileSearcher:
         if not result.matches:
             return f"{formatted_header}\nResults: No matches found"
 
-        content = "\n\n".join(cls._format_match(match) for match in result.matches)
+        content = "\n".join(cls._format_match(match) for match in result.matches)
         return f"{formatted_header}\nResults:\n{content}"
 
     @classmethod
