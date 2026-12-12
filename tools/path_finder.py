@@ -33,7 +33,7 @@ class _PathFindOptions:
     case_sensitive: bool
     include_hidden: bool
     excluded_names: frozenset[str]
-    max_results: int | None
+    scan_limit: int | None
 
 
 class PathFinder:
@@ -51,7 +51,7 @@ class PathFinder:
         skipped_path_count = 0
 
         for entry in entries:
-            if options.max_results is not None and len(matches) >= options.max_results:
+            if options.scan_limit is not None and len(matches) >= options.scan_limit:
                 break
 
             try:
@@ -86,7 +86,7 @@ class PathFinder:
                         continue
 
                     matches.append(_PathMatch(relative_path=relative_path, kind=kind))
-                    if options.max_results is not None and len(matches) >= options.max_results:
+                    if options.scan_limit is not None and len(matches) >= options.scan_limit:
                         break
 
                 if is_directory:
@@ -139,7 +139,7 @@ class PathFinder:
             case_sensitive=case_sensitive,
             include_hidden=include_hidden,
             excluded_names=frozenset(excluded_names or ()),
-            max_results=max_results,
+            scan_limit=max_results + 1 if max_results is not None else None,
         )
 
         matches: list[_PathMatch] = []
@@ -154,9 +154,9 @@ class PathFinder:
             ),
             is_linked=is_linked,
             query=query,
-            matches=tuple(matches),
+            matches=tuple(matches[:max_results]),
             skipped_path_count=skipped_path_count,
-            limit_reached=max_results is not None and len(matches) >= max_results,
+            limit_reached=max_results is not None and len(matches) > max_results,
         )
 
     @staticmethod
@@ -204,7 +204,7 @@ class PathFinder:
             excluded_names: Exact names to omit at every depth; defaults to None.
             max_results: Maximum number of matches; None means no limit; defaults to None.
         Returns:
-            Absolute paths with each item type, applied limitation, match and skipped-path counts, and limit status.
+            Absolute paths with each item type, applied limitation, match and skipped-path counts. Limit reached means more matches exist.
         """
 
         return cls._format_result(

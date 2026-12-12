@@ -20,6 +20,7 @@ class _FileSearchMatch:
     start_line_number: int
     end_line_number: int
     context: tuple[_FileSearchLine, ...]
+    lines_truncated: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +34,7 @@ class _FileSearchResult:
     matched_file_count: int
     skipped_path_count: int
     limit_reached: bool
+    lines_truncated: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +45,7 @@ class _SearchOptions:
     file_patterns: tuple[str, ...]
     include_hidden: bool
     excluded_names: frozenset[str]
-    max_results: int | None
+    scan_limit: int | None
     max_line_length: int | None
     encoding: str
 
@@ -52,7 +54,6 @@ class _SearchOptions:
 class _SearchProgress:
     matches: list[_FileSearchMatch] = field(default_factory=list)
     searched_file_count: int = 0
-    matched_file_count: int = 0
     skipped_path_count: int = 0
 
 
@@ -112,6 +113,7 @@ class FileSearcher:
                 start_line_number = bisect_right(line_starts, start_offset)
                 end_line_number = bisect_right(line_starts, max(start_offset, end_offset - 1))
                 context: list[_FileSearchLine] = []
+                lines_truncated = False
                 for line_number in range(
                     max(1, start_line_number - 1),
                     min(len(lines), end_line_number + 1) + 1,
@@ -129,6 +131,11 @@ class FileSearcher:
                         displayed_line = cls._shorten_context_line(
                             line=line, max_line_length=options.max_line_length
                         )
+                    if (
+                        options.max_line_length is not None
+                        and len(line.rstrip("\r\n")) > options.max_line_length
+                    ):
+                        lines_truncated = True
                     context.append(_FileSearchLine(line_number=line_number, line=displayed_line))
 
                 found.append(
@@ -137,6 +144,7 @@ class FileSearcher:
                         start_line_number=start_line_number,
                         end_line_number=end_line_number,
                         context=tuple(context),
+                        lines_truncated=lines_truncated,
                     )
                 )
                 if remaining is not None and len(found) >= remaining:
@@ -160,7 +168,7 @@ class FileSearcher:
             return
 
         for entry in entries:
-            if options.max_results is not None and len(progress.matches) >= options.max_results:
+            if options.scan_limit is not None and len(progress.matches) >= options.scan_limit:
                 return
             try:
                 if should_skip_entry(
@@ -179,15 +187,14 @@ class FileSearcher:
                     progress.searched_file_count += 1
                     remaining = (
                         None
-                        if options.max_results is None
-                        else options.max_results - len(progress.matches)
+                        if options.scan_limit is None
+                        else options.scan_limit - len(progress.matches)
                     )
                     found = cls._search_file(file_path=entry, options=options, remaining=remaining)
                     if found is None:
                         progress.skipped_path_count += 1
                     elif found:
                         progress.matches.extend(found)
-                        progress.matched_file_count += 1
 
             except OSError:
                 progress.skipped_path_count += 1
@@ -240,12 +247,13 @@ class FileSearcher:
             file_patterns=tuple(file_patterns or ()),
             include_hidden=include_hidden,
             excluded_names=frozenset(excluded_names or ()),
-            max_results=max_results,
+            scan_limit=max_results + 1 if max_results is not None else None,
             max_line_length=max_line_length,
             encoding=encoding,
         )
         progress = _SearchProgress()
         cls._visit(directory=resolved_path, options=options, progress=progress)
+        shown_matches = tuple(progress.matches[:max_results])
         return _FileSearchResult(
             path=path,
             limits=cls._format_limits(
@@ -257,11 +265,12 @@ class FileSearcher:
             ),
             is_linked=is_linked,
             query=query,
-            matches=tuple(progress.matches),
+            matches=shown_matches,
             searched_file_count=progress.searched_file_count,
-            matched_file_count=progress.matched_file_count,
+            matched_file_count=len({match.path for match in shown_matches}),
             skipped_path_count=progress.skipped_path_count,
-            limit_reached=max_results is not None and len(progress.matches) >= max_results,
+            limit_reached=max_results is not None and len(progress.matches) > max_results,
+            lines_truncated=any(match.lines_truncated for match in shown_matches),
         )
 
     @staticmethod
@@ -291,7 +300,8 @@ class FileSearcher:
             f"Matched files: {result.matched_file_count}\n"
             f"Searched files: {result.searched_file_count}\n"
             f"Skipped paths: {result.skipped_path_count}\n"
-            f"Limit reached: {'yes' if result.limit_reached else 'no'}"
+            f"Limit reached: {'yes' if result.limit_reached else 'no'}\n"
+            f"Lines truncated: {'yes' if result.lines_truncated else 'no'}"
         )
         if not result.matches:
             return f"{formatted_header}\nResults: No matches found"
@@ -328,7 +338,7 @@ class FileSearcher:
             max_line_length: Maximum original characters per displayed line; None shows the full line; defaults to None.
             encoding: File encoding; defaults to utf-8.
         Returns:
-            Search statistics and matches with absolute paths, applied limitation, line numbers, and one context line on each side.
+            Search statistics and matches with absolute paths and context lines. Limit reached means more matches exist; Lines truncated reports shortened displayed lines.
         """
 
         return cls._format_result(

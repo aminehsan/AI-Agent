@@ -13,6 +13,7 @@ class _FileReadResult:
     content_lines: tuple[str, ...]
     first_line_number: int
     is_linked: bool
+    limit_reached: bool
 
 
 class FileReader:
@@ -46,6 +47,7 @@ class FileReader:
             content_lines=tuple(selected_lines),
             first_line_number=start_line,
             is_linked=is_linked,
+            limit_reached=end_line is not None and len(lines) > end_line,
         )
 
     @staticmethod
@@ -53,8 +55,9 @@ class FileReader:
         formatted_header = format_path(result.path, is_linked=result.is_linked)
         formatted_limits = ", ".join(f"{name}={value}" for name, value in result.limits.items())
         limits_line = f"\nLimits: {formatted_limits}" if formatted_limits else ""
+        header = f"{formatted_header}{limits_line}\nLimit reached: {'yes' if result.limit_reached else 'no'}"
         if not result.content_lines:
-            return f"{formatted_header}{limits_line}\nContent: No content found from line {result.first_line_number}"
+            return f"{header}\nContent: No content found from line {result.first_line_number}"
 
         last_line_number = result.first_line_number + len(result.content_lines) - 1
         line_number_width = len(str(last_line_number))
@@ -65,7 +68,9 @@ class FileReader:
                 start=result.first_line_number,
             )
         )
-        return f"{formatted_header}{limits_line}\nLines: {result.first_line_number} - {last_line_number}\nContent:\n{content}"
+        return (
+            f"{header}\nLines: {result.first_line_number} - {last_line_number}\nContent:\n{content}"
+        )
 
     @classmethod
     def read_file(
@@ -84,7 +89,7 @@ class FileReader:
             end_line: Last line number, inclusive; None reads to the end of the file; defaults to None.
             encoding: File encoding; defaults to utf-8.
         Returns:
-            The path, applied limitation, line range, and line-numbered content.
+            The path, applied limitation, whether end_line omitted later lines, line range, and line-numbered content.
         """
 
         return cls._format_result(

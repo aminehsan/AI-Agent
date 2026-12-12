@@ -16,6 +16,7 @@ class _FileDirectoryTreeResult:
     directory_count: int
     file_count: int
     skipped_path_count: int
+    limit_reached: bool
 
 
 class FileDirectoryTree:
@@ -29,11 +30,12 @@ class FileDirectoryTree:
         include_hidden: bool,
         excluded_names: frozenset[str],
         tree_lines: list[str],
-    ) -> tuple[int, int, int, int]:
+    ) -> tuple[int, int, int, int, bool]:
         link_count = 0
         directory_count = 0
         file_count = 0
         skipped_path_count = 0
+        limit_reached = False
         entries = []
         try:
             for entry in directory.iterdir():
@@ -50,7 +52,7 @@ class FileDirectoryTree:
             if depth == 1:
                 raise
             tree_lines.append(f"{prefix}└── (unreadable)")
-            return 0, 0, 0, skipped_path_count + 1
+            return 0, 0, 0, skipped_path_count + 1, False
         entries.sort(
             key=lambda item: (
                 not item[2],
@@ -71,26 +73,30 @@ class FileDirectoryTree:
                 directory_count += 1
                 if max_depth is not None and depth >= max_depth:
                     label += " [depth limit]"
+                    limit_reached = True
             else:
                 label = entry.name
                 file_count += 1
             tree_lines.append(f"{prefix}{connector}{label}")
             if is_directory and (max_depth is None or depth < max_depth):
-                child_links, child_directories, child_files, child_skipped = cls._visit(
-                    directory=entry,
-                    prefix=child_prefix,
-                    depth=depth + 1,
-                    max_depth=max_depth,
-                    include_hidden=include_hidden,
-                    excluded_names=excluded_names,
-                    tree_lines=tree_lines,
+                child_links, child_directories, child_files, child_skipped, child_limited = (
+                    cls._visit(
+                        directory=entry,
+                        prefix=child_prefix,
+                        depth=depth + 1,
+                        max_depth=max_depth,
+                        include_hidden=include_hidden,
+                        excluded_names=excluded_names,
+                        tree_lines=tree_lines,
+                    )
                 )
                 link_count += child_links
                 directory_count += child_directories
                 file_count += child_files
                 skipped_path_count += child_skipped
+                limit_reached = limit_reached or child_limited
 
-        return link_count, directory_count, file_count, skipped_path_count
+        return link_count, directory_count, file_count, skipped_path_count, limit_reached
 
     @staticmethod
     def _format_limits(
@@ -120,7 +126,7 @@ class FileDirectoryTree:
 
         tree_lines = [f"{path.name}/" if path.name else str(path)]
         excluded_name_set = frozenset(excluded_names or ())
-        link_count, directory_count, file_count, skipped_path_count = cls._visit(
+        link_count, directory_count, file_count, skipped_path_count, limit_reached = cls._visit(
             directory=resolved_path,
             prefix="",
             depth=1,
@@ -145,6 +151,7 @@ class FileDirectoryTree:
             directory_count=directory_count,
             file_count=file_count,
             skipped_path_count=skipped_path_count,
+            limit_reached=limit_reached,
         )
 
     @staticmethod
@@ -159,6 +166,7 @@ class FileDirectoryTree:
             f"Directories: {result.directory_count}\n"
             f"Files: {result.file_count}\n"
             f"Skipped paths: {result.skipped_path_count}\n"
+            f"Limit reached: {'yes' if result.limit_reached else 'no'}\n"
             f"Tree:\n{formatted_tree}"
         )
 
@@ -179,7 +187,7 @@ class FileDirectoryTree:
             include_hidden: Whether to show hidden files and directories; defaults to True.
             excluded_names: Exact names to omit at every depth; defaults to None.
         Returns:
-            The path, applied limitation, tree, displayed item counts, and count of unreadable paths.
+            The path, applied limitation, tree, displayed item counts, unreadable-path count, and whether traversal stopped at the depth limit.
         """
 
         return cls._format_result(
