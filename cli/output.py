@@ -105,5 +105,5 @@ def show_run_result(run_result: RunResult) -> None:
     print(f"\n{_format_usage(run_result)}")
     print(f"\n{_format_cost(run_result)}")
     print(f"\n{_format_tool_calls(run_result)}")
-    print(f"\n{_format_reasoning_summaries(run_result)}")
+    # print(f"\n{_format_reasoning_summaries(run_result)}")
     print(f"\n{_format_final_answer(run_result)}")
