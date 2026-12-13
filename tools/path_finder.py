@@ -194,9 +194,9 @@ class PathFinder:
     ) -> str:
         """
         Find files and directories recursively by name or glob pattern.
-        Discovered links and excluded project directories are not traversed; matching links are reported.
+        Discovered links are not traversed, and excluded project paths are skipped; matching links are reported.
         Args:
-            path: Absolute directory path in the project, outside excluded directories; an explicitly supplied link must point inside the project.
+            path: Absolute directory path in the project, outside excluded project paths; an explicitly supplied link must point inside the project.
             query: Exact name or glob pattern; must not be empty. A pattern without separators matches at any depth, while one with separators matches relative to path; a trailing separator matches directories only.
             use_glob: Whether to interpret query as a glob pattern; defaults to False.
             case_sensitive: Whether matching is case-sensitive; defaults to False.

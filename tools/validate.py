@@ -52,13 +52,13 @@ def validate_destination_outside_source_directory(path: Path, *, destination_pat
 
 
 def validate_non_excluded_project_path(path: Path) -> None:
-    if any(path.is_relative_to(directory) for directory in settings.excluded_project_directories):
-        raise ValueError(f"Path must not be inside an excluded project directory: {path}")
+    if any(path.is_relative_to(directory) for directory in settings.excluded_project_paths):
+        raise ValueError(f"Path must not be an excluded project path or inside one: {path}")
 
 
 def validate_no_excluded_project_descendants(path: Path) -> None:
-    if any(directory.is_relative_to(path) for directory in settings.excluded_project_directories):
-        raise ValueError(f"Path must not contain an excluded project directory: {path}")
+    if any(directory.is_relative_to(path) for directory in settings.excluded_project_paths):
+        raise ValueError(f"Path must not contain an excluded project path: {path}")
 
 
 def validate_logical_project_path(path: Path) -> None:

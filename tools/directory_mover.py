@@ -57,8 +57,8 @@ class DirectoryMover:
         """
         Move or rename a directory.
         Args:
-            path: Absolute directory path in the project, outside excluded directories.
-            destination_path: New absolute path in the project, outside excluded directories; it must not exist, and its parent must exist outside the source directory.
+            path: Absolute directory path in the project, outside excluded project paths.
+            destination_path: New absolute path in the project, outside excluded project paths; it must not exist, and its parent must exist outside the source directory.
         Returns:
             The requested paths and move status.
         """

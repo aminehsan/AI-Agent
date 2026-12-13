@@ -60,7 +60,7 @@ class ProjectSnapshot:
         return _ProjectEntry(kind="other")
 
     def iter_current_entries(self) -> Iterator[tuple[Path, _ProjectEntry | None]]:
-        excluded_paths = settings.excluded_project_directories
+        excluded_paths = settings.excluded_project_paths
         if any(self.path.is_relative_to(path) for path in excluded_paths):
             return
 

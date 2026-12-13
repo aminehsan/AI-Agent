@@ -182,7 +182,7 @@ class FileDirectoryTree:
         """
         Display files and directories as a tree; links are shown but not traversed.
         Args:
-            path: Absolute directory path in the project, outside excluded directories; an explicitly supplied link must point inside the project, and excluded paths are not shown.
+            path: Absolute directory path in the project, outside excluded project paths; an explicitly supplied link must point inside the project, and excluded paths are not shown.
             max_depth: Maximum depth below the root; None means no limit; defaults to 2.
             include_hidden: Whether to show hidden files and directories; defaults to True.
             excluded_names: Exact names to omit at every depth; defaults to None.

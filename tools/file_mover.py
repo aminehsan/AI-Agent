@@ -49,8 +49,8 @@ class FileMover:
         """
         Move or rename a file.
         Args:
-            path: Absolute file path in the project, outside excluded directories; the file itself must not be a link.
-            destination_path: New absolute path in the project, outside excluded directories; it must not exist, and its parent must exist.
+            path: Absolute file path in the project, outside excluded project paths; the file itself must not be a link.
+            destination_path: New absolute path in the project, outside excluded project paths; it must not exist, and its parent must exist.
         Returns:
             The requested paths and move status.
         """

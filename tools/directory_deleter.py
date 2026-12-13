@@ -48,7 +48,7 @@ class DirectoryDeleter:
         """
         Permanently delete an empty directory or a directory link; deleting a link does not affect its target.
         Args:
-            path: Absolute directory path in the project, outside excluded directories; the project root is not allowed.
+            path: Absolute directory path in the project, outside excluded project paths; the project root is not allowed.
         Returns:
             The requested path and deletion status.
         """

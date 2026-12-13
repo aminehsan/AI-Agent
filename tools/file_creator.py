@@ -40,7 +40,7 @@ class FileCreator:
         """
         Create a new file.
         Args:
-            path: Absolute file path in the project, outside excluded directories; its parent must exist, and the path must not already exist.
+            path: Absolute file path in the project, outside excluded project paths; its parent must exist, and the path must not already exist.
             content: Content to write to the file.
             encoding: File encoding; defaults to utf-8.
         Returns:

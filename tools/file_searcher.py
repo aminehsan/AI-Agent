@@ -325,9 +325,9 @@ class FileSearcher:
         encoding: str = "utf-8",
     ) -> str:
         """
-        Search file contents recursively; discovered links and excluded project directories are not traversed.
+        Search file contents recursively; discovered links are not traversed, and excluded project paths are skipped.
         Args:
-            path: Absolute directory path in the project, outside excluded directories; an explicitly supplied link may point outside the project.
+            path: Absolute directory path in the project, outside excluded project paths; an explicitly supplied link may point outside the project.
             query: Literal text or regular expression to search for; must not be empty.
             use_regex: Whether to interpret query as a regular expression; defaults to False.
             case_sensitive: Whether matching is case-sensitive; defaults to False.

@@ -30,7 +30,7 @@ def is_hidden_path(path: Path) -> bool:
 
 def should_skip_entry(entry: Path, *, excluded_names: frozenset[str], include_hidden: bool) -> bool:
     return (
-        entry in settings.excluded_project_directories
+        entry in settings.excluded_project_paths
         or entry.name in excluded_names
         or (not include_hidden and is_hidden_path(entry))
     )

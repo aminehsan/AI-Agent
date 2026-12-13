@@ -26,7 +26,7 @@ class DirectoryCreator:
         """
         Create a new directory.
         Args:
-            path: Absolute directory path in the project, outside excluded directories; its parent must exist, and the path must not already exist.
+            path: Absolute directory path in the project, outside excluded project paths; its parent must exist, and the path must not already exist.
         Returns:
             The requested path and creation status.
         """

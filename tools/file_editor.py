@@ -69,7 +69,7 @@ class FileEditor:
         """
         Replace the sole exact occurrence of content in an existing file.
         Args:
-            path: Absolute file path in the project, outside excluded directories; a link target must be inside the project, and hard links are not allowed.
+            path: Absolute file path in the project, outside excluded project paths; a link target must be inside the project, and hard links are not allowed.
             old: Nonempty content that occurs exactly once, counting overlapping matches; case, whitespace, and line endings must match.
             new: Replacement content that differs from old; an empty string removes old.
             encoding: File encoding; defaults to utf-8.

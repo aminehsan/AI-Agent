@@ -11,12 +11,14 @@ from pydantic import (
     PositiveFloat,
     PositiveInt,
     SecretStr,
+    StringConstraints,
     field_validator,
     validate_call,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 NonNegativeDecimal = Annotated[Decimal, Field(ge=0)]
+RelativePath = Annotated[str, StringConstraints(pattern=r"^\./")]
 
 
 class _Settings(BaseSettings):
@@ -51,6 +53,7 @@ class _Settings(BaseSettings):
 
     session_id: str
     project_root: DirectoryPath
+    excluded_relative_paths: frozenset[RelativePath] | None
 
     @field_validator("project_root")
     @classmethod
@@ -79,16 +82,13 @@ class _Settings(BaseSettings):
         return self.ensure_project_state_directory() / "conversation.db"
 
     @cached_property
-    def excluded_project_directories(self) -> frozenset[Path]:
-        directory_names = (
+    def excluded_project_paths(self) -> frozenset[Path]:
+        relative_paths = (
             self.project_state_directory_name,
-            ".git",
-            ".idea",
-            ".vscode",
-            ".venv",
+            *(self.excluded_relative_paths or ()),
         )
-        directories = frozenset(self.project_root / name for name in directory_names)
-        return directories.union(directory.resolve() for directory in directories)
+        absolute_paths = frozenset(self.project_root / path for path in relative_paths)
+        return absolute_paths.union(path.resolve() for path in absolute_paths)
 
 
 settings = _Settings()

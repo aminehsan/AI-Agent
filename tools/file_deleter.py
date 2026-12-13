@@ -41,7 +41,7 @@ class FileDeleter:
         """
         Permanently delete a file or its symbolic link; deleting a link does not affect its target.
         Args:
-            path: Absolute file path in the project, outside excluded directories.
+            path: Absolute file path in the project, outside excluded project paths.
         Returns:
             The requested path and deletion status.
         """

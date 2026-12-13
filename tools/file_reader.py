@@ -84,7 +84,7 @@ class FileReader:
         """
         Read part of a file.
         Args:
-            path: Absolute file path in the project, outside excluded directories; a link to a file outside the project is allowed.
+            path: Absolute file path in the project, outside excluded project paths; a link to a file outside the project is allowed.
             start_line: First line number, starting at 1; defaults to 1.
             end_line: Last line number, inclusive; None reads to the end of the file; defaults to 150.
             encoding: File encoding; defaults to utf-8.
